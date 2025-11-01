@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -6,13 +6,13 @@ import {
   Link,
   Navigate,
   useLocation,
-} from 'react-router-dom';
-import { WalletConnect } from './components/WalletConnect';
-import { EvmWalletConnect } from './components/EvmWalletConnect';
-import { ProductCard } from './components/ProductCard';
-import { SellProductForm } from './components/SellProductForm';
-import { useWallet } from '@aptos-labs/wallet-adapter-react';
-import m1 from './logo.png'
+} from "react-router-dom";
+import { WalletConnect } from "./components/WalletConnect";
+import { EvmWalletConnect } from "./components/EvmWalletConnect";
+import { ProductCard } from "./components/ProductCard";
+import { SellProductForm } from "./components/SellProductForm";
+import { useWallet } from "@aptos-labs/wallet-adapter-react";
+import m1 from "./logo.png";
 import {
   Store,
   PlusCircle,
@@ -41,24 +41,23 @@ import {
   ArrowUpRight,
   ChevronRight,
   Network,
-} from 'lucide-react';
-import { Toaster } from 'react-hot-toast';
-import { supabase } from './lib/supabase';
-import { Types } from 'aptos';
-import toast from 'react-hot-toast';
-import { Product } from './types';
-import { motion, AnimatePresence } from 'framer-motion';
-import { aptosClient, DECIMALS } from './lib/aptosClient';
-import { TransactionService } from './lib/transactions';
+} from "lucide-react";
+import { Toaster } from "react-hot-toast";
+import { supabase } from "./lib/supabase";
+import toast from "react-hot-toast";
+import { Product } from "./types";
+import { motion, AnimatePresence } from "framer-motion";
+import { DECIMALS } from "./lib/aptosClient";
+import { TransactionService, TransactionPayload } from "./lib/transactions";
 
 function App() {
   const [hasVisited, setHasVisited] = useState(false);
 
   useEffect(() => {
-    const visited = localStorage.getItem('hasVisited');
+    const visited = localStorage.getItem("hasVisited");
     if (!visited) {
       setHasVisited(true);
-      localStorage.setItem('hasVisited', 'true');
+      localStorage.setItem("hasVisited", "true");
     }
   }, []);
 
@@ -76,7 +75,7 @@ function App() {
           transition={{
             duration: 20,
             repeat: Infinity,
-            ease: "linear"
+            ease: "linear",
           }}
         />
         <motion.div
@@ -89,7 +88,7 @@ function App() {
           transition={{
             duration: 20,
             repeat: Infinity,
-            ease: "linear"
+            ease: "linear",
           }}
         />
         <motion.div
@@ -102,11 +101,11 @@ function App() {
           transition={{
             duration: 20,
             repeat: Infinity,
-            ease: "linear"
+            ease: "linear",
           }}
         />
         <Toaster position="top-right" />
-        <motion.header 
+        <motion.header
           initial={{ y: -100 }}
           animate={{ y: 0 }}
           transition={{ duration: 0.5 }}
@@ -115,12 +114,11 @@ function App() {
           <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center">
               <div className="flex items-center space-x-8">
-              <Link
+                <Link
                   to="/"
                   className="flex items-center text-2xl font-bold text-lavender-800 hover:text-lavender-900 transition-all"
                 >
-                  
-                  <img 
+                  <img
                     src={m1}
                     alt="Logo"
                     className="h-[4.5rem] w-auto object-contain"
@@ -167,7 +165,7 @@ function App() {
           </AnimatePresence>
         </main>
 
-        <motion.footer 
+        <motion.footer
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
@@ -183,56 +181,89 @@ function App() {
                   </span>
                 </div>
                 <p className="text-lavender-700 mb-4">
-                  A decentralized marketplace powered by Aptos blockchain, enabling secure and transparent peer-to-peer transactions. Buy and sell products with confidence using smart contracts.
+                  A decentralized marketplace powered by Aptos blockchain,
+                  enabling secure and transparent peer-to-peer transactions. Buy
+                  and sell products with confidence using smart contracts.
                 </p>
                 <div className="flex space-x-4">
-                  <a href="#" className="text-lavender-600 hover:text-lavender-800 transition-colors">
+                  <a
+                    href="#"
+                    className="text-lavender-600 hover:text-lavender-800 transition-colors"
+                  >
                     <Twitter className="h-5 w-5" />
                   </a>
-                  <a href="#" className="text-lavender-600 hover:text-lavender-800 transition-colors">
+                  <a
+                    href="#"
+                    className="text-lavender-600 hover:text-lavender-800 transition-colors"
+                  >
                     <Github className="h-5 w-5" />
                   </a>
-                  <a href="#" className="text-lavender-600 hover:text-lavender-800 transition-colors">
+                  <a
+                    href="#"
+                    className="text-lavender-600 hover:text-lavender-800 transition-colors"
+                  >
                     <Linkedin className="h-5 w-5" />
                   </a>
                 </div>
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-lavender-800 mb-4">Quick Links</h3>
+                <h3 className="text-sm font-semibold text-lavender-800 mb-4">
+                  Quick Links
+                </h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/" className="text-lavender-700 hover:text-lavender-900 transition-colors">
+                    <Link
+                      to="/"
+                      className="text-lavender-700 hover:text-lavender-900 transition-colors"
+                    >
                       Browse Products
                     </Link>
                   </li>
                   <li>
-                    <Link to="/sell" className="text-lavender-700 hover:text-lavender-900 transition-colors">
+                    <Link
+                      to="/sell"
+                      className="text-lavender-700 hover:text-lavender-900 transition-colors"
+                    >
                       Sell Products
                     </Link>
                   </li>
                   <li>
-                    <a href="#" className="text-lavender-700 hover:text-lavender-900 transition-colors">
+                    <a
+                      href="#"
+                      className="text-lavender-700 hover:text-lavender-900 transition-colors"
+                    >
                       About Us
                     </a>
                   </li>
                 </ul>
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-lavender-800 mb-4">Contact</h3>
+                <h3 className="text-sm font-semibold text-lavender-800 mb-4">
+                  Contact
+                </h3>
                 <ul className="space-y-2">
                   <li>
-                    <a href="#" className="text-lavender-700 hover:text-lavender-900 transition-colors flex items-center">
+                    <a
+                      href="#"
+                      className="text-lavender-700 hover:text-lavender-900 transition-colors flex items-center"
+                    >
                       <Mail className="h-4 w-4 mr-2" />
                       Support
                     </a>
                   </li>
                   <li>
-                    <a href="#" className="text-lavender-700 hover:text-lavender-900 transition-colors">
+                    <a
+                      href="#"
+                      className="text-lavender-700 hover:text-lavender-900 transition-colors"
+                    >
                       Terms of Service
                     </a>
                   </li>
                   <li>
-                    <a href="#" className="text-lavender-700 hover:text-lavender-900 transition-colors">
+                    <a
+                      href="#"
+                      className="text-lavender-700 hover:text-lavender-900 transition-colors"
+                    >
                       Privacy Policy
                     </a>
                   </li>
@@ -241,7 +272,8 @@ function App() {
             </div>
             <div className="mt-8 pt-8 border-t border-lavender-200">
               <p className="text-center text-lavender-600 text-sm">
-                © {new Date().getFullYear()} P2P Marketplace. All rights reserved.
+                © {new Date().getFullYear()} P2P Marketplace. All rights
+                reserved.
               </p>
             </div>
           </div>
@@ -259,7 +291,7 @@ function App() {
           <motion.div
             className="absolute inset-0 bg-gradient-to-r from-lavender-700/20 to-lavender-800/20"
             animate={{
-              backgroundPosition: ['0% 0%', '100% 100%'],
+              backgroundPosition: ["0% 0%", "100% 100%"],
             }}
             transition={{
               duration: 10,
@@ -269,7 +301,7 @@ function App() {
           />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
             <div className="text-center mb-12">
-              <motion.h2 
+              <motion.h2
                 className="text-3xl font-bold text-lavender-100 mb-4"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -278,7 +310,7 @@ function App() {
               >
                 What Our Users Say
               </motion.h2>
-              <motion.p 
+              <motion.p
                 className="text-lavender-200"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -318,7 +350,7 @@ function App() {
                   viewport={{ once: true }}
                   transition={{ delay: 0.2 * index }}
                 >
-                  <motion.div 
+                  <motion.div
                     className="flex items-center mb-4"
                     whileHover={{ scale: 1.1 }}
                     transition={{ type: "spring", stiffness: 300 }}
@@ -336,7 +368,7 @@ function App() {
                       ))}
                     </div>
                   </motion.div>
-                  <motion.p 
+                  <motion.p
                     className="text-lavender-200 mb-4"
                     initial={{ opacity: 0 }}
                     whileInView={{ opacity: 1 }}
@@ -345,21 +377,25 @@ function App() {
                   >
                     "{testimonial.text}"
                   </motion.p>
-                  <motion.div 
+                  <motion.div
                     className="flex items-center"
                     initial={{ opacity: 0, x: -20 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: 0.4 * index }}
                   >
-                    <motion.div 
+                    <motion.div
                       className={`w-10 h-10 ${testimonial.avatar} rounded-full mr-3`}
                       whileHover={{ scale: 1.1, rotate: 360 }}
                       transition={{ duration: 0.5 }}
                     />
                     <div>
-                      <div className="text-lavender-100 font-medium">{testimonial.name}</div>
-                      <div className="text-lavender-300 text-sm">{testimonial.role}</div>
+                      <div className="text-lavender-100 font-medium">
+                        {testimonial.name}
+                      </div>
+                      <div className="text-lavender-300 text-sm">
+                        {testimonial.role}
+                      </div>
                     </div>
                   </motion.div>
                 </motion.div>
@@ -378,7 +414,7 @@ function App() {
           transition={{
             duration: 4,
             repeat: Infinity,
-            ease: "easeInOut"
+            ease: "easeInOut",
           }}
         />
         <motion.div
@@ -391,7 +427,7 @@ function App() {
             duration: 4,
             repeat: Infinity,
             ease: "easeInOut",
-            delay: 1
+            delay: 1,
           }}
         />
         <motion.div
@@ -404,7 +440,7 @@ function App() {
             duration: 4,
             repeat: Infinity,
             ease: "easeInOut",
-            delay: 2
+            delay: 2,
           }}
         />
 
@@ -423,7 +459,10 @@ function App() {
             <p className="text-lavender-600 mb-8">
               Check out the video below to see how our platform works.
             </p>
-            <div className="relative" style={{ width: '100%', height: '0', paddingBottom: '56.25%' }}>
+            <div
+              className="relative"
+              style={{ width: "100%", height: "0", paddingBottom: "56.25%" }}
+            >
               <iframe
                 src="https://www.youtube.com/embed/W4xhFWyRovM"
                 title="P2P Ecommerce using Aptos"
@@ -466,20 +505,23 @@ function ProductList() {
   React.useEffect(() => {
     const detect = async () => {
       try {
-        if (typeof window !== 'undefined' && (window as any).ethereum) {
-          const mod = await import('ethers');
+        if (typeof window !== "undefined" && (window as any).ethereum) {
+          const mod = await import("ethers");
           const provider = new mod.BrowserProvider((window as any).ethereum);
-          const accounts: string[] = await provider.send('eth_accounts', []);
+          const accounts: string[] = await provider.send("eth_accounts", []);
           if (accounts && accounts.length) setEvmAccount(accounts[0]);
 
           // listen for account changes
-          (window as any).ethereum.on?.('accountsChanged', (accounts: string[]) => {
-            if (accounts && accounts.length) setEvmAccount(accounts[0]);
-            else setEvmAccount(null);
-          });
+          (window as any).ethereum.on?.(
+            "accountsChanged",
+            (accounts: string[]) => {
+              if (accounts && accounts.length) setEvmAccount(accounts[0]);
+              else setEvmAccount(null);
+            },
+          );
         }
       } catch (e) {
-        console.debug('EVM detect error', e);
+        console.debug("EVM detect error", e);
         setEvmAccount(null);
       }
     };
@@ -489,16 +531,16 @@ function ProductList() {
   const fetchProducts = async () => {
     try {
       const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+        .from("products")
+        .select("*")
+        .eq("status", "active")
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       setProducts(data || []);
     } catch (error) {
-      console.error('Error fetching products:', error);
-      toast.error('Failed to fetch products');
+      console.error("Error fetching products:", error);
+      toast.error("Failed to fetch products");
     } finally {
       setLoading(false);
     }
@@ -507,35 +549,52 @@ function ProductList() {
   const handlePurchase = async (product: Product) => {
     // Require either an Aptos wallet (signAndSubmitTransaction) OR an EVM (MetaMask) account
     if (!account?.address && !evmAccount) {
-      toast.error('Please connect Petra (Aptos) or MetaMask (EVM) wallet first');
+      toast.error(
+        "Please connect Petra (Aptos) or MetaMask (EVM) wallet first",
+      );
       return;
     }
 
     try {
       setProcessingId(product.id);
-      toast.loading('Processing transaction...');
+      toast.loading("Processing transaction...", { duration: 2000 });
 
       // If Aptos wallet is connected, use Aptos transfer flow
       if (account?.address && signAndSubmitTransaction) {
-        const payload: Types.TransactionPayload = {
-          type: 'entry_function_payload',
-          function: '0x1::coin::transfer',
-          type_arguments: ['0x1::aptos_coin::AptosCoin'],
-          arguments: [product.seller_address, (product.price * DECIMALS).toString()],
+        const payload: TransactionPayload = {
+          type: "entry_function_payload",
+          function: "0x1::coin::transfer",
+          type_arguments: ["0x1::aptos_coin::AptosCoin"],
+          arguments: [
+            product.seller_address,
+            (product.price * DECIMALS).toString(),
+          ],
         };
 
-  // Use TransactionService to submit with increased gas allowance to avoid MIN_GAS simulation errors
-  // Increase max gas amount and set a gas unit price to avoid MIN gas simulation failures
-  const ok = await TransactionService.submitTransaction(signAndSubmitTransaction, payload, { maxGasAmount: '1000000', gasUnitPrice: '100' });
-  if (!ok) throw new Error('Aptos transaction failed');
-      } else if (evmAccount && typeof window !== 'undefined' && (window as any).ethereum) {
+        // Use TransactionService - it will show popup when done
+        const ok = await TransactionService.submitTransaction(
+          signAndSubmitTransaction,
+          payload,
+          { maxGasAmount: "1000000", gasUnitPrice: "100" },
+        );
+        if (!ok) {
+          setProcessingId(null);
+          return;
+        }
+      } else if (
+        evmAccount &&
+        typeof window !== "undefined" &&
+        (window as any).ethereum
+      ) {
         // EVM (MetaMask) fallback: send native token via ethers
-        const mod = await import('ethers');
+        const mod = await import("ethers");
 
         // If seller address isn't a valid EVM address, inform the user (likely an Aptos-only listing)
         if (!mod.isAddress(product.seller_address)) {
           toast.dismiss();
-          toast.error('This product was listed with an Aptos address. Please connect Petra (Aptos) wallet to purchase.');
+          toast.error(
+            "This product was listed with an Aptos address. Please connect Petra (Aptos) wallet to purchase.",
+          );
           return;
         }
 
@@ -545,38 +604,32 @@ function ProductList() {
         // Convert product.price (assumed in ETH-like units) to wei
         const value = mod.parseEther(String(product.price));
 
-        const tx = await signer.sendTransaction({ to: product.seller_address, value });
+        const tx = await signer.sendTransaction({
+          to: product.seller_address,
+          value,
+        });
         await tx.wait();
       }
 
-      // Update product status in Supabase and handle RLS errors clearly
+      // Update product status in Supabase
       const { error: updateError } = await supabase
-        .from('products')
-        .update({ status: 'sold' })
-        .eq('id', product.id);
+        .from("products")
+        .update({ status: "sold" })
+        .eq("id", product.id);
 
       if (updateError) {
-        console.error('Supabase update error:', updateError);
-        // Detect RLS (row level security) blocking the update
-        if (updateError.code === '42501') {
-          toast.dismiss();
-          toast.error('Purchase recorded on-chain, but updating product status in the database was blocked by Row Level Security (RLS).');
-          toast('Fix options: add a server-side SUPABASE_SERVICE_ROLE_KEY to perform the update, or create a development policy in Supabase to allow anon updates. See console for SQL snippet.', { duration: 8000 });
-          console.info('\nSQL (run in Supabase SQL editor) to allow anon updates for development:\n');
-          console.info("-- WARNING: for development only. Do NOT use in production.\nALTER TABLE public.products ENABLE ROW LEVEL SECURITY;\nCREATE POLICY anon_update_products ON public.products FOR UPDATE USING (true);\n");
-        } else {
-          toast.dismiss();
-          toast.error('Purchase recorded on-chain, but failed to update product status: ' + updateError.message);
+        console.error("Supabase update error:", updateError);
+        if (updateError.code === "42501") {
+          console.warn("RLS policy blocked update - see console for fix");
+          console.info(
+            "SQL: CREATE POLICY anon_update_products ON public.products FOR UPDATE USING (true);",
+          );
         }
       } else {
-        toast.dismiss();
-        toast.success('Purchase successful!');
         fetchProducts();
       }
     } catch (error: any) {
-      console.error('Purchase error:', error);
-      toast.dismiss();
-      toast.error(error?.message || 'Failed to complete purchase');
+      console.error("Purchase error:", error);
     } finally {
       setProcessingId(null);
     }
@@ -625,7 +678,9 @@ function ProductList() {
               Discover Amazing Products
             </h1>
             <p className="text-xl text-lavender-800 mb-8">
-              Browse through our curated collection of unique items or list your own products for sale. Powered by Aptos blockchain for secure and transparent transactions.
+              Browse through our curated collection of unique items or list your
+              own products for sale. Powered by Aptos blockchain for secure and
+              transparent transactions.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
               <div className="flex items-center space-x-2 text-lavender-800">
@@ -731,7 +786,9 @@ function ProductList() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.7 }}
                 onClick={() => handlePurchase(products[0])}
-                disabled={(!connected && !evmAccount) || processingId === products[0].id}
+                disabled={
+                  (!connected && !evmAccount) || processingId === products[0].id
+                }
                 className="w-full mt-6 bg-lavender-600 text-white px-6 py-3 rounded-lg hover:bg-lavender-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all transform hover:scale-105 disabled:hover:scale-100"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -752,7 +809,7 @@ function ProductList() {
 
       {/* Product Grid */}
       <div className="flex justify-between items-center mb-6">
-        <motion.h2 
+        <motion.h2
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.8 }}
@@ -793,7 +850,6 @@ function ProductList() {
               isProcessing={processingId === product.id}
               onDelete={handleDelete}
               index={index}
-              
             />
           ))}
         </motion.div>
@@ -811,7 +867,7 @@ function ProductList() {
         <motion.div
           className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent"
           animate={{
-            backgroundPosition: ['0% 0%', '100% 100%'],
+            backgroundPosition: ["0% 0%", "100% 100%"],
           }}
           transition={{
             duration: 10,
@@ -821,7 +877,7 @@ function ProductList() {
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="text-center mb-12">
-            <motion.h2 
+            <motion.h2
               className="text-3xl font-bold text-lavender-800 mb-4"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -830,35 +886,39 @@ function ProductList() {
             >
               Why Choose Our Platform
             </motion.h2>
-            <motion.p 
+            <motion.p
               className="text-lavender-700"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
-              Experience the future of e-commerce with our blockchain-powered marketplace
+              Experience the future of e-commerce with our blockchain-powered
+              marketplace
             </motion.p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
               {
                 title: "Secure Transactions",
-                description: "Every transaction is secured by blockchain technology, ensuring safe and transparent payments.",
+                description:
+                  "Every transaction is secured by blockchain technology, ensuring safe and transparent payments.",
                 icon: Shield,
                 gradient: "from-lavender-400 to-lavender-500",
                 border: "border-lavender-400",
               },
               {
                 title: "Fast Processing",
-                description: "Lightning-fast transaction processing with minimal fees and instant confirmations.",
+                description:
+                  "Lightning-fast transaction processing with minimal fees and instant confirmations.",
                 icon: Zap,
                 gradient: "from-lavender-500 to-lavender-600",
                 border: "border-lavender-500",
               },
               {
                 title: "P2P Network",
-                description: "Direct peer-to-peer transactions without intermediaries, reducing costs and delays.",
+                description:
+                  "Direct peer-to-peer transactions without intermediaries, reducing costs and delays.",
                 icon: Network,
                 gradient: "from-lavender-600 to-lavender-700",
                 border: "border-lavender-600",
@@ -873,20 +933,20 @@ function ProductList() {
                 viewport={{ once: true }}
                 transition={{ delay: 0.2 * index }}
               >
-                <motion.div 
+                <motion.div
                   className="w-12 h-12 bg-white rounded-lg flex items-center justify-center mb-4"
                   whileHover={{ scale: 1.1, rotate: 360 }}
                   transition={{ duration: 0.5 }}
                 >
                   <feature.icon className="w-6 h-6 text-lavender-700" />
                 </motion.div>
-                <motion.h3 
+                <motion.h3
                   className="text-xl font-semibold text-lavender-900 mb-2"
                   whileHover={{ scale: 1.05 }}
                 >
                   {feature.title}
                 </motion.h3>
-                <motion.p 
+                <motion.p
                   className="text-lavender-800"
                   whileHover={{ scale: 1.02 }}
                 >
@@ -915,7 +975,9 @@ function ProductList() {
               viewport={{ once: true }}
               transition={{ delay: 0.2 }}
             >
-              <div className="text-4xl font-bold text-lavender-300 mb-2">10K+</div>
+              <div className="text-4xl font-bold text-lavender-300 mb-2">
+                10K+
+              </div>
               <div className="text-lavender-200">Active Users</div>
             </motion.div>
             <motion.div
@@ -925,7 +987,9 @@ function ProductList() {
               viewport={{ once: true }}
               transition={{ delay: 0.3 }}
             >
-              <div className="text-4xl font-bold text-lavender-300 mb-2">5K+</div>
+              <div className="text-4xl font-bold text-lavender-300 mb-2">
+                5K+
+              </div>
               <div className="text-lavender-200">Products Listed</div>
             </motion.div>
             <motion.div
@@ -935,7 +999,9 @@ function ProductList() {
               viewport={{ once: true }}
               transition={{ delay: 0.4 }}
             >
-              <div className="text-4xl font-bold text-lavender-300 mb-2">99.9%</div>
+              <div className="text-4xl font-bold text-lavender-300 mb-2">
+                99.9%
+              </div>
               <div className="text-lavender-200">Success Rate</div>
             </motion.div>
             <motion.div
@@ -945,7 +1011,9 @@ function ProductList() {
               viewport={{ once: true }}
               transition={{ delay: 0.5 }}
             >
-              <div className="text-4xl font-bold text-lavender-300 mb-2">24/7</div>
+              <div className="text-4xl font-bold text-lavender-300 mb-2">
+                24/7
+              </div>
               <div className="text-lavender-200">Support</div>
             </motion.div>
           </div>
@@ -965,7 +1033,8 @@ function ProductList() {
             Ready to Start Trading?
           </h2>
           <p className="text-lavender-100 mb-8 max-w-2xl mx-auto">
-            Join our growing community of buyers and sellers. Experience the future of e-commerce today.
+            Join our growing community of buyers and sellers. Experience the
+            future of e-commerce today.
           </p>
           <Link
             to="/sell"

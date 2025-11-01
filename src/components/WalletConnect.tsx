@@ -1,14 +1,22 @@
-import React, { useEffect } from 'react';
-import { useWallet } from '@aptos-labs/wallet-adapter-react';
-import { Wallet } from 'lucide-react';
-import toast from 'react-hot-toast';
+import React, { useEffect } from "react";
+import { useWallet } from "@aptos-labs/wallet-adapter-react";
+import { Wallet } from "lucide-react";
+import toast from "react-hot-toast";
+
+// Declare window.aptos for TypeScript
+declare global {
+  interface Window {
+    aptos?: any;
+  }
+}
 
 export const WalletConnect: React.FC = () => {
-  const { connected, account, connect, disconnect, wallets, wallet } = useWallet();
+  const { connected, account, connect, disconnect, wallets, wallet } =
+    useWallet();
 
   useEffect(() => {
     if (wallet) {
-      console.log('Current wallet:', wallet.name);
+      console.log("Current wallet:", wallet.name);
     }
   }, [wallet]);
 
@@ -16,32 +24,34 @@ export const WalletConnect: React.FC = () => {
     if (connected) {
       try {
         await disconnect();
-        console.log('Wallet disconnected');
+        console.log("Wallet disconnected");
       } catch (error) {
-        console.error('Failed to disconnect:', error);
+        console.error("Failed to disconnect:", error);
       }
     } else {
       try {
-        if (typeof window.aptos !== 'undefined') {
-          const petraWallet = wallets.find(w => w.name === 'Petra');
+        if (typeof window.aptos !== "undefined") {
+          const petraWallet = wallets.find((w) => w.name === "Petra");
           if (petraWallet) {
             await connect(petraWallet.name);
-            console.log('Petra wallet connected');
+            console.log("Petra wallet connected");
           } else {
-            toast.error('Petra wallet not found in available wallets');
+            toast.error("Petra wallet not found in available wallets");
           }
         } else {
-          toast.error('Please install Petra wallet to continue', {
+          toast.error("Please install Petra wallet to continue", {
             duration: 6000,
-            action: {
-              label: 'Install',
-              onClick: () => window.open('https://petra.app/', '_blank'),
-            },
           });
+          // Optionally open install page
+          setTimeout(() => {
+            if (window.confirm("Would you like to install Petra wallet?")) {
+              window.open("https://petra.app/", "_blank");
+            }
+          }, 500);
         }
       } catch (error) {
-        console.error('Failed to connect:', error);
-        toast.error('Failed to connect to wallet');
+        console.error("Failed to connect:", error);
+        toast.error("Failed to connect to wallet");
       }
     }
   };
@@ -60,12 +70,12 @@ export const WalletConnect: React.FC = () => {
         onClick={handleWalletConnection}
         className={`flex items-center px-4 py-2 rounded-lg font-medium transition-colors ${
           connected
-            ? 'bg-lavender-100 text-lavender-800 hover:bg-lavender-200'
-            : 'bg-lavender-600 text-white hover:bg-lavender-700'
+            ? "bg-lavender-100 text-lavender-800 hover:bg-lavender-200"
+            : "bg-lavender-600 text-white hover:bg-lavender-700"
         }`}
       >
         <Wallet className="h-4 w-4 mr-2" />
-        {connected ? 'Disconnect' : 'Connect Petra Wallet'}
+        {connected ? "Disconnect" : "Connect Petra Wallet"}
       </button>
     </div>
   );

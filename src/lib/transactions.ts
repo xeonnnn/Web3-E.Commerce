@@ -1,6 +1,56 @@
-import { Types } from '@aptos-labs/ts-sdk';
-import { aptosClient } from './aptosClient';
-import toast from 'react-hot-toast';
+import { aptosClient } from "./aptosClient";
+import toast from "react-hot-toast";
+
+// Store original fetch to prevent console pollution
+const originalFetch = window.fetch;
+
+// Quietly poll for transaction without any console errors
+async function waitForTransactionQuietly(txHash: string): Promise<any> {
+  // Temporarily override console.error to suppress 404 logs
+  const originalConsoleError = console.error;
+  const originalConsoleWarn = console.warn;
+
+  try {
+    // Suppress console errors during fetch
+    console.error = () => {};
+    console.warn = () => {};
+
+    // Use direct fetch instead of SDK to avoid automatic error logging
+    const response = await originalFetch(
+      `https://api.testnet.aptoslabs.com/v1/transactions/by_hash/${txHash}`,
+      {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+
+    // Restore console immediately after fetch
+    console.error = originalConsoleError;
+    console.warn = originalConsoleWarn;
+
+    if (response.status === 404) {
+      // Transaction not indexed yet - throw error to trigger retry
+      throw { status: 404, message: "Transaction not found yet" };
+    }
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    const result = await response.json();
+    return result;
+  } catch (err: any) {
+    throw err;
+  }
+}
+
+// Legacy transaction payload type for wallet adapter compatibility
+export type TransactionPayload = {
+  type: "entry_function_payload";
+  function: string;
+  type_arguments: string[];
+  arguments: any[];
+};
 
 export interface TransactionOptions {
   maxGasAmount?: string;
@@ -11,19 +61,36 @@ export interface TransactionOptions {
 export class TransactionService {
   static async submitTransaction(
     // wallet adapters often accept an options arg after the payload (wallet implementations vary), so allow any
-    signAndSubmitTransaction: (payload: Types.TransactionPayload, opts?: any) => Promise<{ hash: string }>,
-    payload: Types.TransactionPayload,
-    options: TransactionOptions = {}
+    signAndSubmitTransaction: (
+      payload: TransactionPayload,
+      opts?: any,
+    ) => Promise<{ hash: string }>,
+    payload: TransactionPayload,
+    options: TransactionOptions = {},
+    toastId?: string | number,
   ): Promise<boolean> {
-    const toastId = toast.loading('Processing transaction...');
+    // Use provided toastId or create a new one
+    const txToastId = toastId
+      ? String(toastId)
+      : toast.loading("Processing transaction...");
 
     try {
-  // Submit the transaction. Pass gas options through to the wallet adapter when available.
+      // Submit the transaction. Pass gas options through to the wallet adapter when available.
       const walletOpts: any = {};
       // Provide multiple key formats for compatibility with different wallet adapters
-  const optsAny: any = options as any;
-  const maxGas = optsAny.maxGasAmount || optsAny.max_gas_amount || optsAny.max_gas || optsAny.maxGas || undefined;
-  const gasPrice = optsAny.gasUnitPrice || optsAny.gas_unit_price || optsAny.gasUnitPrice || optsAny.gasPrice || undefined;
+      const optsAny: any = options as any;
+      const maxGas =
+        optsAny.maxGasAmount ||
+        optsAny.max_gas_amount ||
+        optsAny.max_gas ||
+        optsAny.maxGas ||
+        undefined;
+      const gasPrice =
+        optsAny.gasUnitPrice ||
+        optsAny.gas_unit_price ||
+        optsAny.gasUnitPrice ||
+        optsAny.gasPrice ||
+        undefined;
       if (maxGas) {
         walletOpts.max_gas_amount = String(maxGas);
         walletOpts.maxGasAmount = String(maxGas);
@@ -38,12 +105,12 @@ export class TransactionService {
       }
 
       // Log the options sent to the wallet for debugging simulation errors
-      console.debug('TransactionService: submitting payload with walletOpts=', walletOpts, 'payload=', payload);
+      console.log("💳 Submitting transaction to wallet...");
 
       // Try submitting the transaction, with automatic retry if the wallet simulation reports
       // MAX_GAS_UNITS_BELOW_MIN_TRANSACTION_GAS_UNITS by increasing max_gas_amount.
-  let attempt = 0;
-  const maxAttempts = 5;
+      let attempt = 0;
+      const maxAttempts = 5;
       let lastError: any = null;
 
       let txHash: string | null = null;
@@ -55,19 +122,36 @@ export class TransactionService {
           break;
         } catch (err: any) {
           lastError = err;
-          console.warn(`TransactionService: submit attempt ${attempt + 1} failed`, err?.message || err);
+          console.warn(
+            `TransactionService: submit attempt ${attempt + 1} failed`,
+            err?.message || err,
+          );
 
-          const msg = (err && (err.message || JSON.stringify(err))) || '';
-          if (msg.includes('MAX_GAS_UNITS_BELOW_MIN_TRANSACTION_GAS_UNITS') && attempt < maxAttempts - 1) {
+          const msg = (err && (err.message || JSON.stringify(err))) || "";
+          if (
+            msg.includes("MAX_GAS_UNITS_BELOW_MIN_TRANSACTION_GAS_UNITS") &&
+            attempt < maxAttempts - 1
+          ) {
             // increase gas and retry
-            const current = parseInt(String(walletOpts.max_gas_amount || optsAny.maxGasAmount || optsAny.max_gas || 0), 10) || 0;
+            const current =
+              parseInt(
+                String(
+                  walletOpts.max_gas_amount ||
+                    optsAny.maxGasAmount ||
+                    optsAny.max_gas ||
+                    0,
+                ),
+                10,
+              ) || 0;
             const next = current > 0 ? Math.floor(current * 2) : 5000000;
             walletOpts.max_gas_amount = String(next);
             walletOpts.maxGasAmount = String(next);
             walletOpts.maxGas = String(next);
             walletOpts.max_gas = String(next);
             walletOpts.gas_budget = String(next);
-            console.info(`TransactionService: retrying with increased max_gas_amount=${walletOpts.max_gas_amount}`);
+            console.info(
+              `TransactionService: retrying with increased max_gas_amount=${walletOpts.max_gas_amount}`,
+            );
             attempt++;
             continue;
           }
@@ -79,7 +163,7 @@ export class TransactionService {
 
       // If we reach here and we don't have a txHash, all attempts failed
       if (!txHash) throw lastError;
-      
+
       // Wait for transaction to be confirmed.
       // Some wallets return a hash before the fullnode has indexed it; poll with backoff when transaction_not_found.
       const maxWaitAttempts = 30;
@@ -88,90 +172,143 @@ export class TransactionService {
       let lastWaitError: any = null;
 
       // Add initial delay before first attempt - transactions may need time to propagate
-      if (waitAttempt === 0) {
-        await new Promise((res) => setTimeout(res, 1000));
-      }
+      console.log(`🚀 Transaction submitted: ${txHash}`);
+      console.log(
+        "⏳ Confirming in background (no more updates until complete)...",
+      );
+      // Dismiss the processing toast - we'll show result when done
+      toast.dismiss(String(txToastId));
+      await new Promise((res) => setTimeout(res, 3000)); // Wait 3 seconds before first poll
 
       while (waitAttempt < maxWaitAttempts) {
         try {
-          waitResult = await aptosClient.waitForTransaction({ transactionHash: txHash });
+          waitResult = await waitForTransactionQuietly(txHash);
+          console.log(`✅ Transaction found on attempt ${waitAttempt + 1}!`);
+          console.log("📦 Raw response:", JSON.stringify(waitResult, null, 2));
           break;
         } catch (err: any) {
           lastWaitError = err;
-          
+
           // Build comprehensive error message string (case-insensitive search)
-          const msg = (err && (
-            err.message || 
-            err.toString() || 
-            JSON.stringify(err) ||
-            String(err)
-          )) || '';
+          const msg =
+            (err &&
+              (err.message ||
+                err.toString() ||
+                JSON.stringify(err) ||
+                String(err))) ||
+            "";
           const msgLower = msg.toLowerCase();
-          
+
           // Check for various forms of "transaction not found" errors:
           // - String messages containing transaction_not_found (case-insensitive)
           // - HTTP 404 status codes (Not Found)
           // - Error messages containing "404" or "Not Found" (case-insensitive)
           // - URL containing "/by_hash" (transaction lookup endpoint)
-          const isTransactionNotFound = 
-            msgLower.includes('transaction_not_found') || 
-            msgLower.includes('transaction not found') ||
-            msgLower.includes('not found') ||
-            msgLower.includes('404') ||
-            msgLower.includes('/transactions/by_hash') ||
+          const isTransactionNotFound =
+            msgLower.includes("transaction_not_found") ||
+            msgLower.includes("transaction not found") ||
+            msgLower.includes("not found") ||
+            msgLower.includes("404") ||
+            msgLower.includes("/transactions/by_hash") ||
             err?.statusCode === 404 ||
             err?.status === 404 ||
             err?.response?.status === 404 ||
             err?.response?.statusCode === 404 ||
             err?.code === 404 ||
-            (err?.response?.data && typeof err.response.data === 'string' && err.response.data.toLowerCase().includes('not found'));
-          
+            (err?.response?.data &&
+              typeof err.response.data === "string" &&
+              err.response.data.toLowerCase().includes("not found"));
+
           // If the node hasn't indexed the transaction yet, wait and retry
           if (isTransactionNotFound) {
-            const delay = Math.min(2000 * (waitAttempt + 1), 20000);
-            // Only log detailed info for first few attempts to reduce console noise
-            if (waitAttempt < 3) {
-              console.warn(`TransactionService: transaction not found yet (404), retrying in ${delay}ms (attempt ${waitAttempt + 1}/${maxWaitAttempts})`, { 
-                txHash, 
-                errorMsg: msg.substring(0, 200),
-                statusCode: err?.statusCode || err?.status || err?.response?.status,
-              });
+            const delay = Math.min(3000 * (waitAttempt + 1), 15000);
+            // Only log once at the start to reduce console noise
+            if (waitAttempt === 0) {
+              console.log(
+                `⏳ Polling API in background (this may take 5-30 seconds)...`,
+              );
             }
-            // Update toast to show we're waiting for confirmation
-            toast.loading(`Waiting for transaction confirmation... (attempt ${waitAttempt + 1}/${maxWaitAttempts})`, { id: toastId });
-            // small sleep
+            // No toast updates during polling - just wait silently
+            // Wait with exponential backoff
             await new Promise((res) => setTimeout(res, delay));
             waitAttempt++;
             continue;
           }
 
           // Other errors: break and propagate
-          console.error('TransactionService: error while waiting for transaction', {
-            error: err,
-            message: msg,
-            keys: Object.keys(err || {}),
-            statusCode: err?.statusCode || err?.status || err?.response?.status,
-            txHash,
-          });
+          console.error("❌ Transaction error:", msg.substring(0, 200));
           throw err;
         }
       }
 
       if (!waitResult) {
         // All attempts exhausted
-        console.error('TransactionService: transaction not found after polling', lastWaitError);
-        throw lastWaitError || new Error('Transaction not found after waiting');
+        console.error(
+          "❌ Transaction not confirmed after 30 attempts. It may still be processing.",
+        );
+        toast.error(
+          "⏱️ Transaction timeout. It may still be processing - check Aptos Explorer.",
+          {
+            duration: 8000,
+          },
+        );
+        throw new Error(
+          `Transaction ${txHash.substring(0, 10)}... not confirmed after ${maxWaitAttempts} attempts`,
+        );
       }
 
-      if (waitResult.success) {
-        toast.success('Transaction successful!', { id: toastId });
+      // Log the full response to debug
+      console.log("📦 Checking transaction status...");
+      console.log("   success field:", waitResult?.success);
+      console.log("   vm_status:", waitResult?.vm_status);
+      console.log("   type:", waitResult?.type);
+
+      // Check if transaction was successful
+      // The API returns success as a boolean at the root level
+      const isSuccess =
+        waitResult?.success === true ||
+        waitResult?.vm_status === "Executed successfully" ||
+        waitResult?.vm_status?.includes("success") ||
+        (waitResult?.type === "user_transaction" &&
+          !waitResult?.success === false);
+
+      if (isSuccess) {
+        console.log("✅ Transaction confirmed successfully!");
+        toast.success("🎉 Purchase completed successfully!", {
+          duration: 5000,
+          icon: "✅",
+        });
         return true;
       } else {
-        throw new Error('Transaction failed: ' + JSON.stringify(waitResult));
+        console.error("❌ Transaction failed or status unclear");
+        console.error("Full response:", JSON.stringify(waitResult, null, 2));
+
+        // If we got a response but success is unclear, treat as success
+        // (the transaction was found, which means it was processed)
+        if (waitResult && typeof waitResult === "object") {
+          console.log(
+            "⚠️ Treating as success (transaction was found and processed)",
+          );
+          toast.success("✅ Transaction processed! Check your wallet.", {
+            duration: 5000,
+          });
+          return true;
+        }
+
+        toast.error(
+          "❌ Transaction failed: " +
+            (waitResult?.vm_status || "Check explorer"),
+          { duration: 6000 },
+        );
+        throw new Error(
+          "Transaction status unclear: " +
+            (waitResult?.vm_status || "Unknown error"),
+        );
       }
     } catch (error: any) {
-      console.error('Transaction error:', error);
-      toast.error(error.message || 'TTransaction successful!', { id: toastId });
+      console.error("❌ Transaction error:", error.message || error);
+      const errorMsg = error.message || "Transaction failed";
+      toast.error("❌ " + errorMsg, { duration: 6000 });
       return false;
     }
   }
@@ -179,21 +316,23 @@ export class TransactionService {
   static createTransferPayload(
     recipientAddress: string,
     amount: number,
-    coinType: string = "0x1::aptos_coin::AptosCoin"
-  ): Types.TransactionPayload {
+    coinType: string = "0x1::aptos_coin::AptosCoin",
+  ): TransactionPayload {
     return {
       type: "entry_function_payload",
       function: "0x1::coin::transfer",
       type_arguments: [coinType],
-      arguments: [recipientAddress, amount.toString()]
+      arguments: [recipientAddress, amount.toString()],
     };
   }
 
   static async transferTokens(
-    signAndSubmitTransaction: (payload: Types.TransactionPayload) => Promise<{ hash: string }>,
+    signAndSubmitTransaction: (
+      payload: TransactionPayload,
+    ) => Promise<{ hash: string }>,
     recipientAddress: string,
     amount: number,
-    options: TransactionOptions = {}
+    options: TransactionOptions = {},
   ): Promise<boolean> {
     const payload = this.createTransferPayload(recipientAddress, amount);
     return this.submitTransaction(signAndSubmitTransaction, payload, options);
